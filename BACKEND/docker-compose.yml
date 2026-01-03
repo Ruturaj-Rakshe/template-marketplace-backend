@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: template_marketplace_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: Ruturaj@23
+      POSTGRES_DB: template_marketplace
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Your Backend API
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: template_marketplace_api
+    environment:
+      DATABASE_URL: "postgresql://postgres:Ruturaj%4023@postgres:5432/template_marketplace"
+      JWT_SECRET: "your-super-secret-jwt-key-change-this-in-production"
+      NODE_ENV: "development"
+      PORT: 4000
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./src:/app/src
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
