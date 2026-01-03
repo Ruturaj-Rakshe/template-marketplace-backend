@@ -1,19 +1,12 @@
+import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
 import "dotenv/config";
-import { PrismaPg } from '@prisma/adapter-pg'
-import { PrismaClient } from "../generated/prisma/client";
 
-async function getConnectionString(): Promise<string> {
-    const dbUrl = process.env.DATABASE_URL;
-    console.log("Database Connected");
-    if (!dbUrl) {
-        throw new Error("DATABASE_URL is not defined in environment variables");
-    }
-    return dbUrl;
-}
-const connectionString = async(req: Request, res: Response) => { await getConnectionString()};
+export const prisma = new PrismaClient({
+  adapter: new PrismaPg({
+    connectionString: process.env.DATABASE_URL!,
+  }),
+});
 
-const adapter = new PrismaPg({ connectionString })
+console.log("DATABASE_URL =", process.env.DATABASE_URL);
 
-const prisma = new PrismaClient({ adapter })
-
-export { prisma }

@@ -37,6 +37,11 @@ class CartController {
         },
       });
 
+      if(!cart){
+        res.status(404).json({message: "Cart not found"});
+        return;
+      }
+
       const totalItems = cart.items.reduce(
         (sum: number, item: any) => sum + item.quantity,
         0
@@ -77,8 +82,9 @@ class CartController {
         res.status(400).json({ message: "Template ID is required" });
         return;
       }
+
       const template = await prisma.template.findUnique({
-        where: { id: templateId }
+        where: { id: templateId },
       });
 
       if (!template) {
@@ -91,105 +97,186 @@ class CartController {
         return;
       }
 
+      // Get or create cart
+      let cart = await prisma.cart.findUnique({
+        where: { userId },
+      });
 
-    } catch (error) {
-        res.status(500).json({ message: "Error occured while adding to cart", error }); 
-    }
-  }
+      if (!cart) {
+        cart = await prisma.cart.create({
+          data: { userId },
+        });
+      }
 
-  async updateCart(req: Request, res: Response): Promise<void> {
-    try {
-      const {cartItemId} = req.params;
+      // Check if item already exists in cart
+      const existingCartItem = await prisma.cartItem.findUnique({
+        where: {
+          cartId_templateId: {
+            cartId: cart.id,
+            templateId: templateId,
+          },
+        },
+      });
 
-      if(!cartItemId){
-        res.status(400).json({message: "Cart item ID is required"});
+      if (existingCartItem) {
+        // Update quantity
+        const updatedItem = await prisma.cartItem.update({
+          where: { id: existingCartItem.id },
+          data: { quantity: existingCartItem.quantity + 1 },
+          include: {
+            template: {
+              select: {
+                id: true,
+                templateName: true,
+                templatePrice: true,
+              },
+            },
+          },
+        });
+
+        res.status(200).json({
+          message: "Item quantity updated in cart",
+          cartItem: updatedItem,
+        });
         return;
       }
 
-      const existingItem = await prisma.cartItem.findUnique({
-        where: {id: cartItemId}
-      })
-
-      if(!existingItem){
-        res.status(404).json({message: "Cart item not found"});
-        return;
-      }
-
-      const addedCartItem = await prisma.cartItem.update({
-        where: {id: cartItemId},
+      // Create new cart item
+      const newCartItem = await prisma.cartItem.create({
         data: {
-          quantity: existingItem.quantity + 1
+          cartId: cart.id,
+          templateId: templateId,
+          quantity: 1,
         },
         include: {
           template: {
             select: {
               id: true,
               templateName: true,
-              templatePrice: true
-            }
-          }
-        }
-      })
+              templatePrice: true,
+            },
+          },
+        },
+      });
 
-      res.status(200).json({message: "Cart item updated successfully", cartItem: addedCartItem});
-
+      res.status(201).json({
+        message: "Item added to cart successfully",
+        cartItem: newCartItem,
+      });
     } catch (error) {
-      res.status(500).json({ message: "Error occured while updating cart item", error });
+      res
+        .status(500)
+        .json({ message: "Error occurred while adding to cart", error });
+    }
+  }
+
+  async updateCart(req: Request, res: Response): Promise<void> {
+    try {
+      const { cartItemId } = req.params;
+
+      if (!cartItemId) {
+        res.status(400).json({ message: "Cart item ID is required" });
+        return;
+      }
+
+      const existingItem = await prisma.cartItem.findUnique({
+        where: { id: cartItemId },
+      });
+
+      if (!existingItem) {
+        res.status(404).json({ message: "Cart item not found" });
+        return;
+      }
+
+      const addedCartItem = await prisma.cartItem.update({
+        where: { id: cartItemId },
+        data: {
+          quantity: existingItem.quantity + 1,
+        },
+        include: {
+          template: {
+            select: {
+              id: true,
+              templateName: true,
+              templatePrice: true,
+            },
+          },
+        },
+      });
+
+      res
+        .status(200)
+        .json({
+          message: "Cart item updated successfully",
+          cartItem: addedCartItem,
+        });
+    } catch (error) {
+      res
+        .status(500)
+        .json({ message: "Error occured while updating cart item", error });
     }
   }
 
   async removeFromCart(req: Request, res: Response): Promise<void> {
     try {
-      const {cartItemId} = req.params;
+      const { cartItemId } = req.params;
 
-      if(!cartItemId){
-        res.status(400).json({message: "Cart item ID is required"});
+      if (!cartItemId) {
+        res.status(400).json({ message: "Cart item ID is required" });
         return;
       }
-      
+
       //Here we are checking if the cart item exists
       const existingItem = await prisma.cartItem.findUnique({
-        where: {id: cartItemId}
-      })
+        where: { id: cartItemId },
+      });
 
-      if(!existingItem){
-        res.status(404).json({message: "Cart item not found"});
+      if (!existingItem) {
+        res.status(404).json({ message: "Cart item not found" });
         return;
       }
 
       await prisma.cartItem.delete({
-        where: {id: cartItemId}
-      })
-      res.status(200).json({message: "Cart item removed successfully"});
+        where: { id: cartItemId },
+      });
+      res.status(200).json({ message: "Cart item removed successfully" });
     } catch (error) {
-      res.status(500).json({ message: "Error occured while removing cart item", error });
+      res
+        .status(500)
+        .json({ message: "Error occured while removing cart item", error });
     }
   }
 
   async clearCart(req: Request, res: Response): Promise<void> {
     try {
-      const {cartId} = req.params; 
-      const userId  = req.user?.id;
-      if(!cartId){
-        res.status(400).json({message: "Cart ID is required"});
+      const { cartId } = req.params;
+      const userId = req.user?.id;
+      if (!cartId) {
+        res.status(400).json({ message: "Cart ID is required" });
         return;
       }
 
-      if(!userId){
-        res.status(400).json({message: "User not authenticated"});
+      if (!userId) {
+        res.status(400).json({ message: "User not authenticated" });
         return;
       }
 
       const deleteCartItself = await prisma.cart.deleteMany({
-        where: {userId}
-      })
+        where: { userId },
+      });
 
-      res.status(200).json({message: "Cart cleared successfully", deletedCart: deleteCartItself});
+      res
+        .status(200)
+        .json({
+          message: "Cart cleared successfully",
+          deletedCart: deleteCartItself,
+        });
     } catch (error) {
-      res.status(500).json({ message: "Error occured while clearing cart", error });
+      res
+        .status(500)
+        .json({ message: "Error occured while clearing cart", error });
     }
   }
-
 }
 
 export default new CartController();

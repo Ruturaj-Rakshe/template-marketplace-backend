@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
-import bcrypt from "bcrypt";
-import jwt from "jsonwebtoken";
+import * as bcrypt from "bcrypt";
+import * as jwt from "jsonwebtoken";
 
 class UserController {
   public async SignupUser(req: Request, res: Response): Promise<void> {
@@ -72,8 +72,9 @@ class UserController {
             where: { email: data.email }
         })
 
-        if(!user){
-            res.status(400).json({message: "Invalid email or password"});
+        if (!user) {
+            res.status(400).json({ message: "Invalid email or password" });
+            return; // Ensure the function exits after sending the response
         }
 
         const isPasswordValid = await bcrypt.compare(data.passwordHash, user.passwordHash);

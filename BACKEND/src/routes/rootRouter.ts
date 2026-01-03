@@ -1,4 +1,4 @@
-import express from 'express';
+import * as express from 'express';
 import userRoutes from './userRoutes';
 import templateRoutes from './templateRoutes';
 import orderRoutes from './orderRoutes';

@@ -1,34 +1,24 @@
-import express from 'express';
-import cors from 'cors';
-
-class Server {
-    public app = express();
-    private port = process.env.PORT || 4000;
-
-    private routes(){
-        this.app.use('/api',)
-    } 
-}
+import * as express from 'express';
+import * as cors from 'cors';
+import * as cookieParser from 'cookie-parser';
+import rootRouter from './routes/rootRouter';
 
 const app = express();
 
-app.use(cors());
+app.use(cors({
+    origin: 'http://localhost:3000',
+    credentials: true
+}));
 
-//This line below, in the easiest language, it
-// allows us to accept JSON data in the body of requests
-//For eg: when a client sends a POST request with JSON data like this:
-// { "name": "John", "age": 30 }
-// This middleware will parse that JSON data and make it available
-// in the req.body object of our route handlers.
-// Without this line, req.body would be undefined for JSON requests.
-//Now what is route handlers? Route handlers are the functions
-// that get executed when a specific endpoint is hit.
-//for eg: app.post('/users', (req, res) => { ... })
 app.use(express.json());
+app.use(cookieParser()); 
 
-//health check endpoint
-app.get('/health', (_req, res) => {
+// Health check endpoint
+app.get('/health', (_req: express.Request, res: express.Response) => {
     res.status(200).json({status: 'Yup, we good!'})
 });
+
+
+app.use('/api', rootRouter);
 
 export default app;

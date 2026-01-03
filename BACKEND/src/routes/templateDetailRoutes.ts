@@ -1,4 +1,4 @@
-import express from 'express';
+import * as express from 'express';
 import productMetadataController from '../controllers/productMetadataController';
 import AuthMiddleware from '../middlewares/authMiddleware';
 
